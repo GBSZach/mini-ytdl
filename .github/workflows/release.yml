@@ -1,0 +1,33 @@
+name: Release Builds
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+            script: bash packaging/linux/build.sh x86_64
+            artifact: dist/release/mini-ytdl-linux-x86_64.tar.gz
+          - os: windows-latest
+            arch: x64
+            script: pwsh -File packaging/windows/build.ps1 -Arch x64
+            artifact: dist/release/mini-ytdl-windows-x64.zip
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: ${{ matrix.script }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}
